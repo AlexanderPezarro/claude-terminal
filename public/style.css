@@ -1,0 +1,136 @@
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#topbar {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: #252526;
+  border-bottom: 1px solid #3c3c3c;
+  flex: 0 0 auto;
+}
+
+#pathInput {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+#pathInput.error {
+  border-color: #f14c4c;
+}
+
+#connectBtn {
+  padding: 8px 16px;
+  background: #0e639c;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#connectBtn:hover {
+  background: #1177bb;
+}
+
+#banner {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#banner.hidden {
+  display: none;
+}
+
+#banner.amber {
+  background: #4a3b1a;
+  color: #f0c674;
+}
+
+#banner.red {
+  background: #4a1a1a;
+  color: #f14c4c;
+}
+
+#banner.gray {
+  background: #333;
+  color: #ccc;
+}
+
+#banner button {
+  padding: 4px 10px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+#terminalContainer {
+  flex: 1;
+  min-height: 0;
+  padding: 4px;
+}
+
+#mobileToolbar {
+  display: none;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 6px;
+  background: #252526;
+  border-top: 1px solid #3c3c3c;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  #mobileToolbar {
+    display: flex;
+  }
+}
+
+#mobileToolbar button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+  background: #333;
+  color: #d4d4d4;
+  border: 1px solid #444;
+  border-radius: 4px;
+  font-size: 15px;
+}
+
+#mobileToolbar button:active {
+  background: #444;
+}
