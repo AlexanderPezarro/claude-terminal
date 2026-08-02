@@ -60,8 +60,12 @@ Two small pieces, no frameworks or bundler:
   connections to the same path attach to the same tmux session concurrently (standard tmux
   multi-client behavior) rather than one taking over from another.
 - **`public/`** — `index.html` + `app.js` + `style.css`. Terminal rendering is
-  `@xterm/xterm` + `@xterm/addon-fit`, loaded via CDN `<script>` tags (no npm/bundler for
-  the frontend). The mobile-only on-screen toolbar (Tab / Return / arrows / Esc / a
+  `@xterm/xterm` + `@xterm/addon-fit`, vendored locally as static files under
+  `public/vendor/xterm/` (no npm/bundler for the frontend) — not loaded from a CDN, so the
+  app has no external network dependency once a client can reach the server. To upgrade,
+  re-download the matching version's `xterm.css`, `lib/xterm.js`, and
+  `addon-fit/lib/addon-fit.js` into that directory. The mobile-only on-screen toolbar
+  (Tab / Return / arrows / Esc / a
   Direct-Submit mode toggle) injects raw byte sequences into the same data channel as
   normal keystrokes; in Submit mode, typed text is buffered in a textarea above the
   toolbar and sent as a whole (terminated with Enter) instead of key-by-key.
