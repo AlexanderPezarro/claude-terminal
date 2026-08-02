@@ -122,10 +122,16 @@ body {
 #mobileToolbar {
   display: none;
   flex: 0 0 auto;
+  flex-direction: column;
   gap: 4px;
   padding: 6px;
   background: #252526;
   border-top: 1px solid #3c3c3c;
+}
+
+.toolbarRow {
+  display: flex;
+  gap: 4px;
 }
 
 @media (max-width: 768px), (pointer: coarse) {
@@ -158,4 +164,12 @@ body {
   background: #1e6fd9;
   border-color: #1e6fd9;
   color: #fff;
+}
+
+#btnClose {
+  color: #f48771;
+}
+
+#btnClose:active {
+  background: #5a1f1f;
 }

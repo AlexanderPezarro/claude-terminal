@@ -14,6 +14,7 @@
     btnLeft: '\x1b[D',
     btnRight: '\x1b[C',
     btnEsc: '\x1b',
+    btnClose: '\x18\x18',
   };
 
   const MODE_KEY = 'ct-input-mode';

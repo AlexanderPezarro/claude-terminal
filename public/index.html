@@ -21,14 +21,19 @@
 <textarea id="submitInput" class="hidden" placeholder="Shift+Enter for newline, Enter to send" autocomplete="off" autocapitalize="off"></textarea>
 
 <div id="mobileToolbar">
-  <button id="btnTab" title="Tab">Tab</button>
-  <button id="btnEnter" title="Return">&#9166;</button>
-  <button id="btnUp" title="Up">&uarr;</button>
-  <button id="btnDown" title="Down">&darr;</button>
-  <button id="btnLeft" title="Left">&larr;</button>
-  <button id="btnRight" title="Right">&rarr;</button>
-  <button id="btnEsc" title="Escape">Esc</button>
-  <button id="btnMode" title="Toggle input mode">Direct</button>
+  <div class="toolbarRow">
+    <button id="btnTab" title="Tab">Tab</button>
+    <button id="btnEnter" title="Return">&#9166;</button>
+    <button id="btnEsc" title="Escape">Esc</button>
+    <button id="btnMode" title="Toggle input mode">Direct</button>
+  </div>
+  <div class="toolbarRow">
+    <button id="btnUp" title="Up">&uarr;</button>
+    <button id="btnDown" title="Down">&darr;</button>
+    <button id="btnLeft" title="Left">&larr;</button>
+    <button id="btnRight" title="Right">&rarr;</button>
+    <button id="btnClose" title="Close session (Ctrl+X Ctrl+X)">&#10005;&#10005;</button>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
