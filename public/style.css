@@ -104,6 +104,21 @@ body {
   padding: 4px;
 }
 
+#submitInput {
+  display: none;
+  flex: 0 0 auto;
+  margin: 0 6px;
+  padding: 8px 10px;
+  min-height: 4.5em;
+  resize: vertical;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
 #mobileToolbar {
   display: none;
   flex: 0 0 auto;
@@ -116,6 +131,10 @@ body {
 @media (max-width: 768px), (pointer: coarse) {
   #mobileToolbar {
     display: flex;
+  }
+
+  #submitInput:not(.hidden) {
+    display: block;
   }
 }
 

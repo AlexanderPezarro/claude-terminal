@@ -18,6 +18,8 @@
 
 <div id="terminalContainer"></div>
 
+<textarea id="submitInput" class="hidden" placeholder="Shift+Enter for newline, Enter to send" autocomplete="off" autocapitalize="off"></textarea>
+
 <div id="mobileToolbar">
   <button id="btnTab" title="Tab">Tab</button>
   <button id="btnEnter" title="Return">&#9166;</button>
@@ -26,7 +28,7 @@
   <button id="btnLeft" title="Left">&larr;</button>
   <button id="btnRight" title="Right">&rarr;</button>
   <button id="btnEsc" title="Escape">Esc</button>
-  <button id="btnCtrlC" title="Interrupt">^C</button>
+  <button id="btnMode" title="Toggle input mode">Direct</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>

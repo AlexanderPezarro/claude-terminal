@@ -3,6 +3,8 @@
   const connectBtn = document.getElementById('connectBtn');
   const banner = document.getElementById('banner');
   const terminalContainer = document.getElementById('terminalContainer');
+  const submitInput = document.getElementById('submitInput');
+  const btnMode = document.getElementById('btnMode');
 
   const TOOLBAR_KEYS = {
     btnTab: '\t',
@@ -12,8 +14,10 @@
     btnLeft: '\x1b[D',
     btnRight: '\x1b[C',
     btnEsc: '\x1b',
-    btnCtrlC: '\x03',
   };
+
+  const MODE_KEY = 'ct-input-mode';
+  let mode = localStorage.getItem(MODE_KEY) === 'submit' ? 'submit' : 'direct';
 
   const term = new Terminal({
     cursorBlink: true,
@@ -39,11 +43,51 @@
 
   term.onData(sendInput);
 
+  function focusActive() {
+    (mode === 'submit' ? submitInput : term).focus();
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    localStorage.setItem(MODE_KEY, mode);
+    btnMode.textContent = mode === 'submit' ? 'Submit' : 'Direct';
+    submitInput.classList.toggle('hidden', mode !== 'submit');
+    term.options.disableStdin = mode === 'submit';
+    focusActive();
+  }
+
+  btnMode.addEventListener('click', () => {
+    setMode(mode === 'direct' ? 'submit' : 'direct');
+  });
+
+  terminalContainer.addEventListener('mousedown', (ev) => {
+    if (mode === 'submit') {
+      ev.preventDefault();
+      submitInput.focus();
+    }
+  });
+  terminalContainer.addEventListener('touchstart', (ev) => {
+    if (mode === 'submit') {
+      ev.preventDefault();
+      submitInput.focus();
+    }
+  });
+
+  submitInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault();
+      sendInput(submitInput.value + '\r');
+      submitInput.value = '';
+    }
+  });
+
+  setMode(mode);
+
   Object.entries(TOOLBAR_KEYS).forEach(([id, seq]) => {
     const btn = document.getElementById(id);
     btn.addEventListener('click', () => {
       sendInput(seq);
-      term.focus();
+      focusActive();
     });
   });
 
@@ -118,7 +162,7 @@
     };
 
     socket.onopen = () => {
-      term.focus();
+      focusActive();
     };
   }
 

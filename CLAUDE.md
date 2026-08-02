@@ -57,8 +57,10 @@ Two small pieces, no frameworks or bundler:
   output streams to the client; client keystrokes and resize events stream back.
 - **`public/`** — `index.html` + `app.js` + `style.css`. Terminal rendering is
   `@xterm/xterm` + `@xterm/addon-fit`, loaded via CDN `<script>` tags (no npm/bundler for
-  the frontend). The mobile-only on-screen toolbar (Tab / Return / arrows / Esc / Ctrl+C)
-  injects raw byte sequences into the same data channel as normal keystrokes.
+  the frontend). The mobile-only on-screen toolbar (Tab / Return / arrows / Esc / a
+  Direct-Submit mode toggle) injects raw byte sequences into the same data channel as
+  normal keystrokes; in Submit mode, typed text is buffered in a textarea above the
+  toolbar and sent as a whole (terminated with Enter) instead of key-by-key.
 
 ### tmux session naming
 
