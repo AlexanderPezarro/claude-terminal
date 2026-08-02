@@ -5,7 +5,7 @@ This file provides guidance to Claude Code when working in this repository.
 ## Project Overview
 
 claude-terminal is a mobile-friendly, single-page web app that opens a real interactive
-terminal in the browser, running `claude` (Claude Code CLI) inside a tmux session rooted
+terminal in the browser, running `claude agents` (Claude Code CLI) inside a tmux session rooted
 at a filesystem path you choose. One session is viewable at a time. Sessions persist in
 tmux after the browser tab closes; re-entering the same path later reattaches to the same
 session (the tmux session name is deterministically derived from the path).
@@ -53,7 +53,7 @@ Two small pieces, no frameworks or bundler:
 - **`server.js`** — Express (static file serving + one JSON endpoint) sharing an HTTP
   server with a `ws` WebSocket server at `/ws`. On each WebSocket connection it validates
   the requested path, derives a deterministic tmux session name from it, and spawns a real
-  PTY via `node-pty` running `tmux new-session -A -D -s <name> -c <path> claude`. PTY
+  PTY via `node-pty` running `tmux new-session -A -D -s <name> -c <path> claude agents`. PTY
   output streams to the client; client keystrokes and resize events stream back.
 - **`public/`** — `index.html` + `app.js` + `style.css`. Terminal rendering is
   `@xterm/xterm` + `@xterm/addon-fit`, loaded via CDN `<script>` tags (no npm/bundler for

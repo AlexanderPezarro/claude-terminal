@@ -53,7 +53,7 @@ function spawnClaudePty(sessionName, resolvedPath, cols, rows) {
     'new-session', '-A', '-D',
     '-s', sessionName,
     '-c', resolvedPath,
-    'claude',
+    'claude', 'agents',
   ], {
     name: 'xterm-256color',
     cols: cols || DEFAULT_COLS,
