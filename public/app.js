@@ -160,9 +160,6 @@
 
     socket.onclose = (ev) => {
       switch (ev.code) {
-        case 4000:
-          showBanner('amber', 'Detached — reconnected elsewhere', true);
-          break;
         case 4001:
         case 4004:
           showPathError(ev.reason || 'Path not found or not a directory');

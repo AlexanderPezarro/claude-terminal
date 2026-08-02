@@ -53,8 +53,12 @@ Two small pieces, no frameworks or bundler:
 - **`server.js`** — Express (static file serving + one JSON endpoint) sharing an HTTP
   server with a `ws` WebSocket server at `/ws`. On each WebSocket connection it validates
   the requested path, derives a deterministic tmux session name from it, and spawns a real
-  PTY via `node-pty` running `tmux new-session -A -D -s <name> -c <path> claude agents`. PTY
-  output streams to the client; client keystrokes and resize events stream back.
+  PTY via `node-pty` running `tmux new-session -A -s <name> -c <path> claude agents`, with
+  the session's `window-size` option set to `latest` so the shared window follows whichever
+  attached client last interacted with it instead of shrinking to the smallest one. PTY
+  output streams to the client; client keystrokes and resize events stream back. Multiple
+  connections to the same path attach to the same tmux session concurrently (standard tmux
+  multi-client behavior) rather than one taking over from another.
 - **`public/`** — `index.html` + `app.js` + `style.css`. Terminal rendering is
   `@xterm/xterm` + `@xterm/addon-fit`, loaded via CDN `<script>` tags (no npm/bundler for
   the frontend). The mobile-only on-screen toolbar (Tab / Return / arrows / Esc / a
@@ -75,10 +79,9 @@ still get distinct session names. Sessions are prefixed `ct-` in `tmux ls`.
 - **Client → server**: JSON — `{"t":"i","d":"<string>"}` for keystrokes/input,
   `{"t":"r","cols":N,"rows":N}` for resize.
 - **Custom WS close codes** (app-defined, 4000–4999 range):
-  - `4000` — detached because another connection took over the same session (`-D`)
   - `4001` — no `path` query param provided
   - `4004` — path does not exist or is not a directory
-  - `4005` — the tmux/claude process exited unexpectedly (real failure, not a takeover)
+  - `4005` — the tmux/claude process exited unexpectedly
 
 ### Last-used path persistence
 

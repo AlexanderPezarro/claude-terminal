@@ -50,11 +50,12 @@ function deriveSessionName(targetPath) {
 
 function spawnClaudePty(sessionName, resolvedPath, cols, rows) {
   return pty.spawn('tmux', [
-    'new-session', '-A', '-D',
+    'new-session', '-A',
     '-s', sessionName,
     '-c', resolvedPath,
     'claude', 'agents',
     ';', 'set-option', '-t', sessionName, 'status', 'off',
+    ';', 'set-option', '-t', sessionName, 'window-size', 'latest',
   ], {
     name: 'xterm-256color',
     cols: cols || DEFAULT_COLS,
@@ -126,18 +127,11 @@ wss.on('connection', (ws, req) => {
     if (ws.readyState === ws.OPEN) ws.send(data);
   });
 
-  ptyProcess.onExit(({ exitCode, signal }) => {
+  ptyProcess.onExit(() => {
     if (finished) return;
     finished = true;
     if (ws.readyState === ws.OPEN) {
-      if (exitCode === 0 && !signal) {
-        // Clean exit with no error: tmux detached this client because
-        // another connection took over the same session via -D.
-        ws.close(4000, 'Detached — reconnected elsewhere');
-      } else {
-        // Nonzero exit or signal: tmux/claude actually failed or crashed.
-        ws.close(4005, 'Session process exited unexpectedly');
-      }
+      ws.close(4005, 'Session process exited unexpectedly');
     }
   });
 

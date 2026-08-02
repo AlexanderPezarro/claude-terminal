@@ -73,11 +73,6 @@ body {
   display: none;
 }
 
-#banner.amber {
-  background: #4a3b1a;
-  color: #f0c674;
-}
-
 #banner.red {
   background: #4a1a1a;
   color: #f14c4c;
