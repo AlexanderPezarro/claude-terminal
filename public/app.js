@@ -103,7 +103,6 @@
     btnMode.classList.toggle('active', mode === 'submit');
     submitInput.classList.toggle('hidden', mode !== 'submit');
     term.options.disableStdin = mode === 'submit';
-    focusActive();
   }
 
   btnMode.addEventListener('click', () => {
@@ -137,7 +136,6 @@
     const btn = document.getElementById(id);
     btn.addEventListener('click', () => {
       sendInput(seq);
-      focusActive();
     });
   });
 
