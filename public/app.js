@@ -34,6 +34,16 @@
   fitAddon.fit();
 
   let socket = null;
+  let reconnectTimer = null;
+  let reconnectAttempt = 0;
+  const MAX_RECONNECT_DELAY_MS = 15000;
+
+  function scheduleReconnect(targetPath) {
+    clearTimeout(reconnectTimer);
+    const delay = Math.min(1000 * 2 ** reconnectAttempt, MAX_RECONNECT_DELAY_MS);
+    reconnectAttempt += 1;
+    reconnectTimer = setTimeout(() => connect(targetPath), delay);
+  }
 
   function sendInput(data) {
     if (socket && socket.readyState === WebSocket.OPEN) {
@@ -129,6 +139,8 @@
   function connect(targetPath) {
     if (!targetPath) return;
 
+    clearTimeout(reconnectTimer);
+
     if (socket) {
       socket.onclose = null;
       socket.close();
@@ -158,11 +170,13 @@
           showBanner('red', 'Session failed to start', true);
           break;
         default:
-          showBanner('gray', 'Disconnected', true);
+          showBanner('gray', 'Disconnected — reconnecting…', false);
+          scheduleReconnect(targetPath);
       }
     };
 
     socket.onopen = () => {
+      reconnectAttempt = 0;
       focusActive();
     };
   }
