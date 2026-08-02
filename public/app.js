@@ -122,6 +122,69 @@
     }
   });
 
+  // Touch drag -> synthetic wheel event, so mobile scrolling reveals earlier
+  // conversation output. xterm's own wheel listener already does the right
+  // thing regardless of buffer state: it either scrolls xterm's local
+  // scrollback, or (under tmux/claude, which use the alt-screen buffer)
+  // converts the delta into arrow-key escape sequences forwarded to the PTY,
+  // which tmux/claude interpret as their own scroll-up/down. xterm's touch
+  // handlers have no equivalent forwarding path, which is why touch
+  // scrolling otherwise does nothing. Rather than reimplement xterm's
+  // internal branching, translate a vertical touch drag into a synthetic
+  // WheelEvent and dispatch it at xterm's own element, reusing that
+  // listener verbatim.
+  //
+  // Only active in 'direct' mode — in 'submit' mode, the touchstart listener
+  // above already claims every touch to focus submitInput, which typically
+  // raises the on-screen keyboard; layering scroll-drag on top of that would
+  // be confusing. Revisit if buffered-mode scrolling is wanted later.
+  const TOUCH_SCROLL_THRESHOLD_PX = 10;
+  const TOUCH_SCROLL_SCALE = 1;
+
+  let touchStartY = null;
+  let touchScrollY = null;
+
+  function resetTouchScroll() {
+    touchStartY = null;
+    touchScrollY = null;
+  }
+
+  terminalContainer.addEventListener('touchstart', (ev) => {
+    if (mode !== 'direct' || ev.touches.length !== 1) {
+      resetTouchScroll();
+      return;
+    }
+    touchStartY = ev.touches[0].clientY;
+    touchScrollY = null;
+  }, { capture: true });
+
+  terminalContainer.addEventListener('touchmove', (ev) => {
+    if (mode !== 'direct' || ev.touches.length !== 1 || touchStartY === null) return;
+
+    const currentY = ev.touches[0].clientY;
+
+    if (touchScrollY === null) {
+      if (Math.abs(currentY - touchStartY) < TOUCH_SCROLL_THRESHOLD_PX) return;
+      touchScrollY = touchStartY;
+    }
+
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    const deltaY = (touchScrollY - currentY) * TOUCH_SCROLL_SCALE;
+    touchScrollY = currentY;
+
+    term.element.dispatchEvent(new WheelEvent('wheel', {
+      deltaY,
+      deltaMode: 0,
+      bubbles: true,
+      cancelable: true,
+    }));
+  }, { capture: true, passive: false });
+
+  terminalContainer.addEventListener('touchend', resetTouchScroll, { capture: true });
+  terminalContainer.addEventListener('touchcancel', resetTouchScroll, { capture: true });
+
   submitInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !ev.shiftKey) {
       ev.preventDefault();
