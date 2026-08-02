@@ -54,6 +54,44 @@
 
   term.onData(sendInput);
 
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+    } catch {
+      // ignore — nothing more we can do without Clipboard API
+    }
+    document.body.removeChild(ta);
+  }
+
+  function copySelection(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  // Ctrl+C copies the selection instead of sending SIGINT, matching most
+  // terminal emulators; with no selection it falls through to the PTY as usual.
+  term.attachCustomKeyEventHandler((ev) => {
+    if (
+      ev.type === 'keydown' &&
+      ev.ctrlKey && !ev.shiftKey && !ev.altKey && !ev.metaKey &&
+      ev.key === 'c' &&
+      term.hasSelection()
+    ) {
+      copySelection(term.getSelection());
+      return false;
+    }
+    return true;
+  });
+
   function focusActive() {
     (mode === 'submit' ? submitInput : term).focus();
   }
