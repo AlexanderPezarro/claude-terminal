@@ -168,3 +168,23 @@ body {
 #btnClose:active {
   background: #5a1f1f;
 }
+
+#copyBubble {
+  position: fixed;
+  z-index: 20;
+  padding: 6px 14px;
+  background: #0e639c;
+  color: #fff;
+  border: none;
+  border-radius: 14px;
+  font-size: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+#copyBubble.hidden {
+  display: none;
+}
+
+#copyBubble:active {
+  background: #1177bb;
+}

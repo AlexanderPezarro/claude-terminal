@@ -138,33 +138,174 @@
   // above already claims every touch to focus submitInput, which typically
   // raises the on-screen keyboard; layering scroll-drag on top of that would
   // be confusing. Revisit if buffered-mode scrolling is wanted later.
+  //
+  // Long-press-to-select-word and drag-to-extend are layered into these same
+  // listeners rather than added as separate ones: these are capture-phase
+  // and call stopPropagation() once a real drag is detected, which would
+  // silently swallow any independent bubble-phase touchmove listener. xterm.js
+  // has no native long-press/touch-selection support of its own (its CSS
+  // disables native text selection everywhere, and its own touch handling is
+  // scroll-only), so this is built from scratch on xterm's public
+  // term.select()/hasSelection()/getSelection()/clearSelection() API — that
+  // API tracks selection by buffer position, so it survives xterm's DOM
+  // renderer tearing down and rebuilding row elements on redraw, unlike a
+  // native browser Range would.
   const TOUCH_SCROLL_THRESHOLD_PX = 10;
   const TOUCH_SCROLL_SCALE = 1;
+  const LONG_PRESS_MS = 500;
 
   let touchStartY = null;
   let touchScrollY = null;
+
+  let longPressTimer = null;
+  let longPressFired = false;
+  let longPressRowInfo = null;
+  let longPressAnchor = null;
+  let longPressCurrentRange = null;
 
   function resetTouchScroll() {
     touchStartY = null;
     touchScrollY = null;
   }
 
+  function clearLongPressTimer() {
+    if (longPressTimer !== null) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  }
+
+  function resetLongPress() {
+    clearLongPressTimer();
+    longPressFired = false;
+    longPressRowInfo = null;
+    longPressAnchor = null;
+    longPressCurrentRange = null;
+  }
+
+  // Maps a viewport point to a terminal cell. term.select()/buffer.getLine()
+  // index rows by absolute buffer position (viewportY + visual row), not
+  // visual row alone, so both are returned.
+  function rowAndColFromPoint(x, y) {
+    const rowsEl = term.element.querySelector('.xterm-rows');
+    if (!rowsEl) return null;
+    const rect = rowsEl.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const rowHeight = rect.height / term.rows;
+    const colWidth = rect.width / term.cols;
+    const visualRow = Math.min(term.rows - 1, Math.max(0, Math.floor((y - rect.top) / rowHeight)));
+    const col = Math.min(term.cols - 1, Math.max(0, Math.floor((x - rect.left) / colWidth)));
+    const absRow = term.buffer.active.viewportY + visualRow;
+    return { rect, rowHeight, colWidth, visualRow, absRow, col };
+  }
+
+  function wordRangeAt(lineText, col) {
+    if (col >= lineText.length || /\s/.test(lineText[col])) return null;
+    let start = col;
+    while (start > 0 && !/\s/.test(lineText[start - 1])) start--;
+    let end = col + 1;
+    while (end < lineText.length && !/\s/.test(lineText[end])) end++;
+    return { start, end };
+  }
+
+  function startLongPress(x, y) {
+    longPressTimer = setTimeout(() => {
+      longPressTimer = null;
+      const hit = rowAndColFromPoint(x, y);
+      if (!hit) return;
+      const lineText = term.buffer.active.getLine(hit.absRow)?.translateToString(false) ?? '';
+      const wordRange = wordRangeAt(lineText, hit.col);
+      if (!wordRange) return;
+      term.select(wordRange.start, hit.absRow, wordRange.end - wordRange.start);
+      longPressFired = true;
+      longPressRowInfo = hit;
+      longPressAnchor = wordRange;
+      longPressCurrentRange = wordRange;
+    }, LONG_PRESS_MS);
+  }
+
+  // Extends the selection from whichever anchor edge is farther from x
+  // (which stays fixed) to x — single-line only, clamped to the row the
+  // long-press started on.
+  function extendSelectionTo(x) {
+    const { rect, colWidth, absRow } = longPressRowInfo;
+    const col = Math.min(term.cols - 1, Math.max(0, Math.floor((x - rect.left) / colWidth)));
+    const anchorLeft = longPressAnchor.start;
+    const anchorRight = longPressAnchor.end - 1;
+    const distLeft = Math.abs(col - anchorLeft);
+    const distRight = Math.abs(col - anchorRight);
+    const pivot = distLeft >= distRight ? anchorLeft : anchorRight;
+    const lo = Math.min(pivot, col);
+    const hi = Math.max(pivot, col);
+    term.select(lo, absRow, hi - lo + 1);
+    longPressCurrentRange = { start: lo, end: hi + 1 };
+  }
+
+  const copyBubble = document.createElement('button');
+  copyBubble.id = 'copyBubble';
+  copyBubble.type = 'button';
+  copyBubble.textContent = 'Copy';
+  copyBubble.classList.add('hidden');
+  document.body.appendChild(copyBubble);
+
+  function hideCopyBubble() {
+    copyBubble.classList.add('hidden');
+  }
+
+  function showCopyBubbleFor(rowInfo, colRange) {
+    const left = rowInfo.rect.left + colRange.start * rowInfo.colWidth;
+    const right = rowInfo.rect.left + colRange.end * rowInfo.colWidth;
+    copyBubble.classList.remove('hidden');
+    const bubbleRect = copyBubble.getBoundingClientRect();
+    let bubbleLeft = (left + right) / 2 - bubbleRect.width / 2;
+    bubbleLeft = Math.max(4, Math.min(bubbleLeft, window.innerWidth - bubbleRect.width - 4));
+    let bubbleTop = rowInfo.rect.top - bubbleRect.height - 6;
+    if (bubbleTop < 4) bubbleTop = rowInfo.rect.top + rowInfo.rowHeight + 6;
+    copyBubble.style.left = `${bubbleLeft}px`;
+    copyBubble.style.top = `${bubbleTop}px`;
+  }
+
+  // Bubble lives under document.body, not terminalContainer, so the
+  // container's capture-phase touchend listener below never sees a tap on
+  // it — no dismiss/copy race to guard against.
+  copyBubble.addEventListener('touchend', (ev) => {
+    ev.preventDefault();
+    if (term.hasSelection()) {
+      copySelection(term.getSelection());
+    }
+    term.clearSelection();
+    hideCopyBubble();
+  });
+
   terminalContainer.addEventListener('touchstart', (ev) => {
+    resetLongPress();
     if (mode !== 'direct' || ev.touches.length !== 1) {
       resetTouchScroll();
       return;
     }
-    touchStartY = ev.touches[0].clientY;
+    const touch = ev.touches[0];
+    touchStartY = touch.clientY;
     touchScrollY = null;
+    startLongPress(touch.clientX, touch.clientY);
   }, { capture: true });
 
   terminalContainer.addEventListener('touchmove', (ev) => {
     if (mode !== 'direct' || ev.touches.length !== 1 || touchStartY === null) return;
 
-    const currentY = ev.touches[0].clientY;
+    const touch = ev.touches[0];
+
+    if (longPressFired) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      extendSelectionTo(touch.clientX);
+      return;
+    }
+
+    const currentY = touch.clientY;
 
     if (touchScrollY === null) {
       if (Math.abs(currentY - touchStartY) < TOUCH_SCROLL_THRESHOLD_PX) return;
+      clearLongPressTimer();
       touchScrollY = touchStartY;
     }
 
@@ -182,8 +323,26 @@
     }));
   }, { capture: true, passive: false });
 
-  terminalContainer.addEventListener('touchend', resetTouchScroll, { capture: true });
-  terminalContainer.addEventListener('touchcancel', resetTouchScroll, { capture: true });
+  terminalContainer.addEventListener('touchend', (ev) => {
+    resetTouchScroll();
+    clearLongPressTimer();
+    if (longPressFired && term.hasSelection()) {
+      ev.preventDefault();
+      showCopyBubbleFor(longPressRowInfo, longPressCurrentRange);
+    } else {
+      term.clearSelection();
+      hideCopyBubble();
+    }
+    longPressFired = false;
+    longPressRowInfo = null;
+    longPressAnchor = null;
+    longPressCurrentRange = null;
+  }, { capture: true });
+
+  terminalContainer.addEventListener('touchcancel', () => {
+    resetTouchScroll();
+    resetLongPress();
+  }, { capture: true });
 
   submitInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !ev.shiftKey) {
