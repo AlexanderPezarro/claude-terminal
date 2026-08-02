@@ -64,10 +64,34 @@ function spawnClaudePty(sessionName, resolvedPath, cols, rows) {
   });
 }
 
+const HEARTBEAT_INTERVAL_MS = 30000;
+
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
+// Idle WebSocket connections carry no traffic (PTY only pushes on output,
+// client only sends on keystrokes/resize), so NATs/mobile OSes silently
+// drop them. Pinging periodically keeps the connection alive and lets us
+// terminate ones that stopped responding.
+const heartbeatTimer = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      return;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, HEARTBEAT_INTERVAL_MS);
+
+wss.on('close', () => clearInterval(heartbeatTimer));
+
 wss.on('connection', (ws, req) => {
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+
   const { query } = url.parse(req.url, true);
   const targetPath = query.path;
   if (!targetPath) {
