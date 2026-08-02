@@ -50,7 +50,8 @@
   function setMode(newMode) {
     mode = newMode;
     localStorage.setItem(MODE_KEY, mode);
-    btnMode.textContent = mode === 'submit' ? 'Submit' : 'Direct';
+    btnMode.textContent = mode === 'submit' ? 'Buffered' : 'Direct';
+    btnMode.classList.toggle('active', mode === 'submit');
     submitInput.classList.toggle('hidden', mode !== 'submit');
     term.options.disableStdin = mode === 'submit';
     focusActive();

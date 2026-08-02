@@ -153,3 +153,9 @@ body {
 #mobileToolbar button:active {
   background: #444;
 }
+
+#btnMode.active {
+  background: #1e6fd9;
+  border-color: #1e6fd9;
+  color: #fff;
+}
